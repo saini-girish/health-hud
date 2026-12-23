@@ -1,0 +1,9 @@
+# ESP32-S3 N16R8, first OTA migration from original single-app v0.7.1/v0.7.2
+# Both app slots fit in original 0x10000..0x310000 firmware region.
+# DO NOT CHANGE littlefs OFFSET OR SIZE: existing health and injury records live here.
+# Name,    Type, SubType, Offset,   Size
+nvs,       data, nvs,     0x9000,   0x5000
+otadata,   data, ota,     0xE000,   0x2000
+ota_0,     app,  ota_0,   0x10000,  0x180000
+ota_1,     app,  ota_1,   0x190000, 0x180000
+littlefs,  data, spiffs,  0x310000, 0xCD0000

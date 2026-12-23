@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Health HUD — Mac Desktop</title>
+<script src="assets/injury_anchors.js"></script>
+<style>
+:root { --cyan:#5fd8ff; --cyanDim:#739db7; --red:#ff506a; --redDim:#bb6475; --ink:#020813; }
+* {box-sizing:border-box} html,body{margin:0;width:100%;height:100%;background:#01050f;color:#c8edff;overflow:hidden;font-family:"Avenir Next Condensed","Avenir Next",-apple-system,sans-serif;user-select:none;-webkit-user-select:none}
+body{background-image:linear-gradient(rgba(58,157,234,.05) 1px, transparent 1px),linear-gradient(90deg,rgba(58,157,234,.05) 1px,transparent 1px),radial-gradient(ellipse at 40% 20%,#103052 0,#030c1c 50%,#01040b 90%);background-size:24px 24px,24px 24px,100% 100%}
+#frame{height:100%;display:flex;flex-direction:column;padding:13px 11px 10px;gap:7px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(95,216,255,.29);border-radius:4px;padding:3px 11px;height:33px;flex-shrink:0;background:linear-gradient(90deg,rgba(11,45,76,.75),rgba(4,11,30,.4))}
+#brand{font-size:11px;letter-spacing:2.2px;color:#b1eeff;white-space:nowrap}#brand b{color:#e8faff;font-size:12px}#status{font-size:10px;letter-spacing:.6px;color:#feb67b;text-align:right;min-width:100px;max-width:270px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status.live{color:#4df4a0}#status.off{color:#f7a8b1}
+button{color:#9de5ff;background:rgba(7,38,65,.86);border:1px solid rgba(95,216,255,.35);border-radius:3px;font:inherit;font-size:11px;padding:5px 9px;cursor:pointer;letter-spacing:.4px}button:hover{background:rgba(22,90,140,.7);border-color:#7de6ff}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan)}
+#actions{display:flex;gap:6px;align-items:center}#settingsButton{min-width:29px;font-size:15px;padding:3px 7px}
+main{display:grid;grid-template-columns:44% 56%;flex:1;min-height:0;gap:7px;padding-right:7px}
+.panel{min-width:0;min-height:0;position:relative;overflow:hidden;border:1px solid rgba(95,216,255,.39);background:linear-gradient(180deg,rgba(12,38,72,.39),rgba(1,10,29,.67));box-shadow:inset 0 0 15px rgba(13,97,173,.17),0 0 8px rgba(31,137,199,.12);border-radius:3px}
+.panel::before,.panel::after{content:"";position:absolute;width:10px;height:10px;border-color:#65d6ff;border-style:solid;z-index:3;pointer-events:none}.panel::before{top:-1px;left:-1px;border-width:2px 0 0 2px}.panel::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+.redPanel{border-color:rgba(255,80,108,.55);background:linear-gradient(175deg,rgba(42,7,18,.45),rgba(12,5,14,.62))}.redPanel::before,.redPanel::after{border-color:#ff607b}
+.kicker{position:absolute;z-index:4;top:8px;left:10px;color:#8bdaf9;font-size:11px;letter-spacing:1.8px;text-transform:uppercase}.redPanel .kicker{color:#ff899b}
+#bodyPane{position:absolute;inset:26px 18px 27px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#bodyArt{height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 9px rgba(54,177,255,.28))}
+#injuryMarks{position:absolute;z-index:2;overflow:visible;pointer-events:none}
+#injuryMarks .injuryGlow{opacity:.23}
+#injuryMarks .injuryRing{opacity:.92}
+#injuryMarks .injuryDot{opacity:.95}
+#injuryInfo{color:#ff8c9c!important;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#scanner{position:absolute;top:0;left:8%;height:2px;width:84%;box-shadow:0 0 10px #56cbff,0 0 27px #2889ff;background:rgba(130,228,255,.85);animation:scanMove 8s ease-in-out infinite alternate;opacity:.8;pointer-events:none}
+#scanner::before{content:"";position:absolute;bottom:0;height:60px;width:100%;background:linear-gradient(0deg,rgba(95,216,255,.13),transparent)}
+@keyframes scanMove{0%{top:3%}100%{top:97%}}
+#bodyFoot{position:absolute;left:9px;right:9px;bottom:6px;display:flex;justify-content:space-between;gap:4px;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:#6aadc9}
+#bodyFoot span:last-child{color:#85cdf8}
+#heartzone{position:absolute;inset:30px 7px 36px 8px;display:flex;align-items:stretch;justify-content:center}
+#heartvisual{width:64%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#halo{position:absolute;width:100%;height:86%;border-radius:50%;background:radial-gradient(ellipse,rgba(255,46,74,.26),rgba(255,42,76,.06) 53%,transparent 71%);pointer-events:none}
+.ring{position:absolute;height:min(80%,210px);width:min(94%,210px);border:1px solid rgba(255,71,106,.42);border-radius:50%;animation:rotate 25s linear infinite;pointer-events:none}.ring.outer{border-style:dashed;animation-duration:36s}.ring.inner{width:min(76%,167px);height:min(65%,167px);border-color:rgba(66,182,255,.36);animation-direction:reverse}
+@keyframes rotate{to{transform:rotate(360deg)}}
+#heartCanvas{position:relative;display:block;height:99%;width:auto;max-width:92%;object-fit:contain;mix-blend-mode:screen;filter:drop-shadow(0 0 9px rgba(255,67,86,.31));z-index:2}
+#rightReadouts{min-width:0;flex:1;padding:20px 3px 9px 1px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.tag{font-size:9px;letter-spacing:1.3px;color:#c18b9b;text-transform:uppercase}
+#bpm{font-size:clamp(30px,5vw,47px);font-weight:500;color:#ff5275;line-height:1;margin:2px 0 0;font-variant-numeric:tabular-nums}#bpm span{font-size:12px;color:#ff9aad;margin-left:3px}
+#signal{font-size:10px;color:#a97083;line-height:1.4;overflow-wrap:anywhere}
+#beatIndicator{width:64px;height:3px;background:rgba(255,85,118,.18);overflow:hidden}#beatIndicator i{display:block;background:#ff5c7f;height:100%;width:32%;transform:translateX(-110%)}
+#ecgShell{position:absolute;bottom:7px;left:9px;right:9px;height:31px;border:1px solid rgba(255,76,107,.27);background:#15070e;overflow:hidden}
+#ecgShell small{position:absolute;left:6px;top:2px;font-size:8px;letter-spacing:.6px;color:#bb7484;z-index:2}#ecg{width:100%;height:100%;display:block}
+#settings{position:fixed;z-index:99;inset:0;background:rgba(1,7,14,.92);display:none;overflow:auto;padding:52px 28px 20px;backdrop-filter:blur(8px)}#settings.open{display:block}
+#settings h2{font-size:15px;letter-spacing:1.2px;color:#bdefff;margin:0 0 12px}#settings p,#settings label{font-size:12px;line-height:1.5;color:#9fc1da}#settings label{display:block;margin-bottom:5px}#settings input{width:100%;border:1px solid rgba(76,180,246,.46);background:#061526;padding:8px;font-size:12px;color:#dcfaff;border-radius:3px;user-select:text;-webkit-user-select:text}
+#settings .settingsButtons{margin-top:12px;display:flex;gap:7px;flex-wrap:wrap}#settings .footnote{font-size:10px;line-height:1.4;color:#82a9c7;margin-top:12px}
+@media(max-width:620px){#brand{letter-spacing:1.2px}#actions button:not(#settingsButton){padding:4px 6px;font-size:10px}#frame{padding:8px;gap:6px}#rightReadouts{padding-top:22px;gap:4px}#heartvisual{width:61%}#bpm{font-size:30px}}
+/* Efficient mode disables expensive compositor-only infinite animations.
+   Heart and scan motion are driven by the throttled canvas timer instead. */
+body:not(.hud-smooth) .ring {animation:none!important}
+#scanner {animation:none!important;will-change:transform}
+body.hud-asleep .ring,body.hud-asleep #scanner {animation:none!important}
+</style>
+</head>
+<body>
+<div id="frame">
+  <header>
+    <div id="brand"><b>HEALTH HUD</b> &nbsp; / &nbsp;DESKTOP</div>
+    <div id="status" class="off">CONNECTING</div>
+    <div id="actions"><button id="openDashboard" type="button" title="Open full Health HUD">FULL HUD ↗</button><button id="settingsButton" type="button" title="Widget settings">⚙</button></div>
+  </header>
+  <main>
+    <section class="panel">
+      <div class="kicker">Body scan / overview</div>
+      <div id="bodyPane"><img id="bodyArt" src="assets/body.png" alt="Blue anatomical body illustration"><svg id="injuryMarks" viewBox="0 0 321 878" role="img" aria-label="Imported injury locations" preserveAspectRatio="none"></svg><div id="scanner"></div></div>
+      <div id="bodyFoot"><span>ILLUSTRATIVE · NOT A LIVE SCAN</span><span id="injuryInfo">NO INJURIES IMPORTED</span></div>
+    </section>
+    <section class="panel redPanel">
+      <div class="kicker">Heart analysis / live feed</div>
+      <div id="heartzone">
+        <div id="heartvisual"><div id="halo"></div><div class="ring outer"></div><div class="ring inner"></div><canvas id="heartCanvas" width="288" height="496" aria-label="Animated anatomical heart"></canvas></div>
+        <div id="rightReadouts"><div class="tag">HEART RATE</div><div id="bpm">--<span>BPM</span></div><div class="tag">SOURCE</div><div id="signal">Waiting for strap</div><div id="beatIndicator"><i id="beatFlash"></i></div><div class="tag">BPM-SYNCED ARTWORK</div></div>
+      </div>
+      <div id="ecgShell"><small>ILLUSTRATIVE ECG · NOT MEASURED</small><canvas id="ecg" width="860" height="76"></canvas></div>
+    </section>
+  </main>
+</div>
+<div id="settings" role="dialog" aria-label="Widget settings">
+ <h2>DESKTOP HEALTH HUD · SETTINGS</h2>
+ <p>Direct Mac Bluetooth is the preferred live source while the strap is near your Mac. A remote ESP32 URL is an optional fallback and requires a private route into your home network.</p>
+ <label for="remote">Optional remote ESP32 base URL</label>
+ <input id="remote" placeholder="http://100.x.x.x or https://gateway.example.ts.net" autocomplete="off" spellcheck="false">
+ <p id="injuryStatus" class="footnote">Injury markers: no file imported. Import from the menu-bar heart icon → Import Injuries JSON…</p>
+ <div class="settingsButtons"><button id="save">SAVE REMOTE URL</button><button id="rescan">RECONNECT BLUETOOTH</button><button id="desktop">TOGGLE DESKTOP MODE</button><button id="closeSettings">CLOSE</button></div>
+ <p class="footnote"><strong>Power usage:</strong> Battery Saver is the default (10 FPS while connected; 1 FPS without a live reading). The desktop menu-bar heart has Power Usage → Balanced (18 FPS) and Smooth (30 FPS). Bluetooth heart-rate measurement remains independent of visual frame rate. Rendering is suspended when macOS reports display sleep.</p>
+ <p class="footnote">Wallpaper mode anchors the live HUD behind ordinary windows and desktop icons. To move or resize it, click the Health HUD heart icon in your Mac menu bar and select Move / Resize HUD. When finished, select Pin HUD to Wallpaper. The pinned HUD is intentionally click-through. HTTP addresses are restricted to local and Tailscale-style hosts. Remote access requires a Tailscale gateway at home.</p>
+ <p id="bleText" class="footnote"></p>
+</div>
+<script>
+'use strict';
+(function(){
+ const canvas=document.getElementById('heartCanvas'),ctx=canvas.getContext('2d');
+ const ecg=document.getElementById('ecg'),e=ecg.getContext('2d');
+ const beats=document.getElementById('beatFlash');
+ const scanner=document.getElementById('scanner'),bodyPane=document.getElementById('bodyPane');
+ const bodyArt=document.getElementById('bodyArt'),injuryMarks=document.getElementById('injuryMarks');
+ const injuryAnchors=window.healthHUDInjuryAnchors||{};
+ let injuryItems=[];
+ const svgNS='http://www.w3.org/2000/svg';
+ function svgNode(name,attrs,parent){
+   const el=document.createElementNS(svgNS,name);
+   Object.keys(attrs).forEach(k=>el.setAttribute(k,String(attrs[k])));
+   (parent||injuryMarks).appendChild(el);return el;
+ }
+ function positionMarks(){
+   // body.png is 321x878 with object-fit:contain. Align to ACTUAL drawn pixels, not the image element's letterbox.
+   if(!bodyArt.complete||!bodyArt.naturalWidth)return;
+   const pane=bodyPane.getBoundingClientRect(),rect=bodyArt.getBoundingClientRect();
+   const scale=Math.min(rect.width/bodyArt.naturalWidth,rect.height/bodyArt.naturalHeight);
+   const dw=bodyArt.naturalWidth*scale,dh=bodyArt.naturalHeight*scale;
+   injuryMarks.style.left=(rect.left-pane.left+(rect.width-dw)/2)+'px';
+   injuryMarks.style.top=(rect.top-pane.top+(rect.height-dh)/2)+'px';
+   injuryMarks.style.width=dw+'px';injuryMarks.style.height=dh+'px';
+ }
+ function renderInjuries(){
+   while(injuryMarks.firstChild)injuryMarks.removeChild(injuryMarks.firstChild);
+   const mapped=Object.create(null);let active=0,recovering=0,unmapped=0;
+   injuryItems.forEach(r=>{
+     if(!r||r.del||r.s==='healed'||(r.s!=='active'&&r.s!=='recovering'))return;
+     if(r.s==='active')active++;else recovering++;
+     const anchor=injuryAnchors[r.t];if(!anchor||!Array.isArray(anchor.ov)){unmapped++;return;}
+     const existing=mapped[r.t];if(!existing||r.s==='active')mapped[r.t]={record:r,anchor:anchor};
+   });
+   Object.keys(mapped).slice(0,250).forEach(t=>{
+     const item=mapped[t],a=item.anchor.ov,r=item.record;
+     if(!a.every(v=>typeof v==='number'&&Number.isFinite(v)))return;
+     const cx=158+(a[0]-.5)*316,cy=7+a[1]*845;
+     const rx=Math.max(0,Math.min(45,a[2]*316)),ry=Math.max(0,Math.min(70,a[3]*845));
+     const col=r.s==='active'?'#ff3d5c':'#ffa040';
+     const group=svgNode('g',{},injuryMarks);
+     svgNode('title',{},group).textContent=item.anchor.name+' — '+r.s;
+     if(rx>5||ry>5){
+       svgNode('ellipse',{cx,cy,rx:Math.max(4,rx),ry:Math.max(4,ry),fill:col,'fill-opacity':'.19',stroke:col,'stroke-opacity':'.65','stroke-width':1.1,class:'injuryGlow'},group);
+     }
+     svgNode('circle',{cx,cy,r:5.5,fill:'none',stroke:col,'stroke-width':1.5,class:'injuryRing'},group);
+     svgNode('circle',{cx,cy,r:2.4,fill:col,class:'injuryDot'},group);
+   });
+   const count=active+recovering;
+   document.getElementById('injuryInfo').textContent=count?`${active} ACTIVE · ${recovering} RECOVERING`:'NO ACTIVE INJURIES';
+   document.getElementById('injuryStatus').textContent=count?
+     `Imported: ${injuryItems.length} records. Displaying ${active} active (red), ${recovering} recovering (amber). ${unmapped?unmapped+' without matching atlas anchors.':''}`:
+     `${injuryItems.length} records stored; none active or recovering. Healed injuries do not glow.`;
+   positionMarks();
+ }
+ window.healthHudSetInjuries=function(payload){
+   injuryItems=payload&&Array.isArray(payload.items)?payload.items:[];
+   renderInjuries();
+ };
+ bodyArt.addEventListener('load',positionMarks);
+ window.addEventListener('resize',()=>requestAnimationFrame(positionMarks));
+ if(window.ResizeObserver){new ResizeObserver(()=>positionMarks()).observe(bodyPane);}
+
+ let bpm=null,lastTick=performance.now(),cycle=0,beatCount=0,atlasCount=0;
+ let renderCount=0,powerMode='eco',displayActive=true;
+ let nextRender=null;
+ const frames=[null,null,null,null];
+ for(let a=0;a<4;a++){const image=new Image();image.onload=()=>{frames[a]=image;atlasCount++};image.src='assets/heart_'+a+'.jpg';}
+ let live=false,source='No live signal',macStatus='Bluetooth initializing';
+ function flash(phase){const p=Math.exp(-Math.pow(phase/0.11,2));beats.style.transform='translateX('+(-110+420*(1-phase))+'%)';beats.style.opacity=String(0.24+0.76*p);document.getElementById('halo').style.opacity=String(0.37+0.57*p);}
+ function drawHeart(frame,alpha){const index=((frame%117)+117)%117;const block=Math.floor(index/32),j=index%32,img=frames[block];if(!img)return;ctx.globalAlpha=alpha;ctx.drawImage(img,(j%4)*288,Math.floor(j/4)*496,288,496,0,0,288,496);}
+ function drawECG(phase){const w=ecg.width,h=ecg.height;e.clearRect(0,0,w,h);e.strokeStyle='rgba(255,70,105,.12)';e.lineWidth=1;e.beginPath();for(let x=0;x<w;x+=24){e.moveTo(x,0);e.lineTo(x,h)}for(let y=0;y<h;y+=19){e.moveTo(0,y);e.lineTo(w,y)}e.stroke();
+  if(!live)return;
+  const period=60000/bpm,pxPerPeriod=Math.max(160, Math.min(380, period*.35));
+  function bell(v,c,s){let a=(v-c)/s;return Math.exp(-a*a)}
+  e.strokeStyle='rgba(255,70,95,.28)';e.lineWidth=5;e.beginPath();
+  const points=[];for(let x=0;x<w;x+=3){let p=((x/w*1.0)+(cycle%1)*0.1)*w/pxPerPeriod;let f=((p%1)+1)%1;let y=h*.57-h*.32*(.09*bell(f,.16,.042)-.15*bell(f,.29,.018)+1.1*bell(f,.32,.015)-.16*bell(f,.35,.014)+.22*bell(f,.6,.08));points.push([x,y]);}
+  points.forEach((p,i)=>i?e.lineTo(p[0],p[1]):e.moveTo(p[0],p[1]));e.stroke();e.strokeStyle='#ff8399';e.lineWidth=1.7;e.beginPath();points.forEach((p,i)=>i?e.lineTo(p[0],p[1]):e.moveTo(p[0],p[1]));e.stroke();}
+ function render(t){const dt=Math.max(0,Math.min(.5,(t-lastTick)/1000));lastTick=t;if(live&&bpm){const prior=Math.floor(cycle);cycle+=dt*bpm/60;if(Math.floor(cycle)!==prior)beatCount++;}
+ ctx.clearRect(0,0,288,496);if(atlasCount===4){const p=live?cycle%1:0.30;const index=((Math.floor(cycle)%9)*13+4+p*13)%117;const i=Math.floor(index),f=index-i;drawHeart(i,1);if(f>.02)drawHeart(i+1,f);ctx.globalAlpha=1;}
+ flash(live?cycle%1:0);
+ // ECG is illustrative, so update it less often than the heart to avoid repainting.
+ if((renderCount++ % (powerMode==='eco'?4:powerMode==='balanced'?2:1))===0)drawECG(cycle%1);
+ // Use transforms rather than a permanent browser/compositor animation for scan motion.
+ const position=(Math.sin((t/1000)*Math.PI/8-Math.PI/2)+1)/2;
+ scanner.style.transform='translate3d(0,'+(position*bodyPane.clientHeight*.94).toFixed(1)+'px,0)';
+ }
+ function frameRate(){return live?(powerMode==='eco'?10:powerMode==='balanced'?18:30):1}
+ function scheduleRender(){
+   if(nextRender!==null){clearTimeout(nextRender);nextRender=null}
+   if(!displayActive||document.hidden)return;
+   nextRender=setTimeout(()=>{
+     nextRender=null;
+     if(!displayActive||document.hidden)return;
+     requestAnimationFrame(now=>{if(!displayActive||document.hidden)return;render(now);scheduleRender()});
+   },Math.max(33,1000/frameRate()));
+ }
+ window.healthHudSetPowerMode=function(mode){
+   if(!['eco','balanced','smooth'].includes(mode))return;
+   powerMode=mode;document.body.classList.toggle('hud-smooth',mode==='smooth');
+   document.body.dataset.powerMode=mode;
+   lastTick=performance.now();scheduleRender();
+ };
+ window.healthHudSetDisplayActive=function(active){
+   displayActive=!!active;document.body.classList.toggle('hud-asleep',!displayActive);
+   if(displayActive){lastTick=performance.now();scheduleRender()}
+   else if(nextRender!==null){clearTimeout(nextRender);nextRender=null}
+ };
+ document.addEventListener('visibilitychange',()=>{lastTick=performance.now();if(!document.hidden)scheduleRender()});
+ scheduleRender();
+ window.healthHudUpdate=function(data){live=!!data.fresh&&Number.isInteger(data.bpm);bpm=live?data.bpm:null;source=live?data.source:'No live signal';macStatus=data.bluetooth||'Scanning';document.getElementById('bpm').innerHTML=(live?String(bpm):'--')+'<span>BPM</span>';document.getElementById('signal').textContent=source;
+ const s=document.getElementById('status');s.textContent=live?'● LIVE · '+source:'● '+(data.bluetooth||'NO LIVE SIGNAL');s.className=live?'live':'off';document.getElementById('remote').value=document.activeElement===document.getElementById('remote')?document.getElementById('remote').value:(data.remote||'');document.getElementById('desktop').textContent=data.desktopMode?'USE MENU BAR TO UNPIN':'PIN TO WALLPAPER';document.getElementById('bleText').textContent='Bluetooth: '+macStatus;
+ };
+ const send=(type,value)=>{if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.healthBridge)window.webkit.messageHandlers.healthBridge.postMessage({type:type,value:value||''})};
+ const settings=document.getElementById('settings');document.getElementById('settingsButton').onclick=()=>{settings.classList.add('open');document.getElementById('remote').focus()};
+ document.getElementById('closeSettings').onclick=()=>settings.classList.remove('open');document.getElementById('save').onclick=()=>{send('setRemote',document.getElementById('remote').value);settings.classList.remove('open')};
+ document.getElementById('rescan').onclick=()=>send('reconnectBLE');document.getElementById('desktop').onclick=()=>send('desktopMode');document.getElementById('openDashboard').onclick=()=>send('openDashboard');
+ window.addEventListener('keydown',evt=>{if(evt.key==='Escape')settings.classList.remove('open')});
+ window.healthHudUpdate({fresh:false,bluetooth:'Waiting for Bluetooth permission',remote:''});
+})();
+</script>
+</body>
+</html>

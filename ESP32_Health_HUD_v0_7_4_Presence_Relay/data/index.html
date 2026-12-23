@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>Health HUD v0.7.4</title>
+<link rel="stylesheet" href="hud.css">
+</head>
+<body>
+<div id="stage">
+<div id="grid"></div>
+
+<div id="nav">
+  <div id="tabs">
+    <span class="tab on" data-p="overview">Overview</span><span class="tab" data-p="vitals">Vitals</span><span class="tab" data-p="cardio">Cardio</span><span class="tab" data-p="spine">Spine</span><span class="tab" data-p="systems">Systems</span><span class="tab" data-p="trends">Trends</span><span class="tab" data-p="analysis">Analysis</span><span class="tab" data-p="injuries">Injuries</span>
+  </div>
+  <div id="modechip" class="mc-off">Connecting</div>
+  <div id="clock"><div id="clkD"></div><div id="clkT"></div></div>
+</div>
+
+<!-- ======================= OVERVIEW ======================= -->
+<div class="page on" id="p-overview">
+
+  <div class="pn" id="lat" style="left:11px;top:44px;width:184px;height:327px">
+    <div class="ttl">Spine reference</div><div class="sub">Lateral illustration</div><img class="art" src="assets/spine_lat.svg" alt="Lateral illustration" style="left:12px;top:34px;width:159px;height:266px">
+  </div>
+
+  <div class="pn" id="fro" style="left:11px;top:380px;width:184px;height:372px">
+    <div class="ttl">Frontal alignment</div><div class="sub">Frontal illustration</div><img class="art" src="assets/spine_front.svg" alt="Frontal illustration" style="left:12px;top:34px;width:159px;height:310px">
+  </div>
+
+  <div class="pn" id="body" style="left:206px;top:44px;width:349px;height:628px">
+    <div id="rulerL"></div>
+    <img class="art" src="assets/body.png" style="left:42px;top:14px;width:218px;height:596px" alt="">
+    <div class="subj" id="subj"></div>
+    <div id="sysrows"></div>
+    <div class="src" style="left:9px;right:auto"><i class="dot s-na"></i>Illustrative &middot; not a live scan</div>
+  </div>
+
+  <div class="pn" id="comp" style="left:206px;top:679px;width:201px;height:73px">
+    <div class="ttl">Body composition</div>
+    <div class="abs" id="compRows" style="left:9px;top:20px;width:185px"></div>
+  </div>
+  <div class="pn" id="scan" style="left:417px;top:679px;width:138px;height:73px">
+    <div class="ttl">System status</div>
+    <div class="abs" style="left:9px;top:22px;font-size:9.5px;line-height:15px;letter-spacing:.9px;text-transform:uppercase;color:#9fd6f2">
+      <div><i class="dot" id="stBle"></i>Live feed <span id="stBleT"></span></div>
+      <div><i class="dot" id="stHae"></i>Health sync <span id="stHaeT"></span></div>
+      <div><i class="dot" id="stDev"></i>Device <span id="stDevT"></span></div>
+    </div>
+  </div>
+
+  <!-- heart -->
+  <div class="pn red" id="heart" style="left:563px;top:44px;width:450px;height:423px">
+    <div class="ttl">Heart analysis</div>
+    <div class="chips" style="right:8px;top:5px"><span class="chip on" data-go="cardio:3d">3D view</span><span class="chip" data-go="cardio:ele">Electrical</span><span class="chip" data-go="cardio:hem">Hemodyn.</span></div>
+    <svg id="rings" viewBox="0 0 314 294" width="314" height="294">
+      <g fill="none" stroke="rgba(255,70,100,.35)" stroke-width="1"><circle cx="157" cy="147" r="140"/><circle cx="157" cy="147" r="118" stroke="rgba(60,170,255,.28)"/></g>
+      <g class="rot1" style="-webkit-transform-origin:157px 147px;transform-origin:157px 147px"><circle cx="157" cy="147" r="130" fill="none" stroke="rgba(255,90,110,.55)" stroke-width="1.5" stroke-dasharray="40 22 6 22"/></g>
+      <g class="rot2" style="-webkit-transform-origin:157px 147px;transform-origin:157px 147px"><circle cx="157" cy="147" r="108" fill="none" stroke="rgba(80,190,255,.45)" stroke-width="1" stroke-dasharray="3 9"/></g>
+      <g stroke="rgba(255,80,100,.25)" stroke-width="1"><line x1="0" y1="147" x2="314" y2="147"/><line x1="157" y1="0" x2="157" y2="294"/></g>
+    </svg>
+    <div id="halo"></div>
+    <div id="heartwrap"><canvas id="cvHeartO" width="288" height="496" style="width:172px;height:296px"></canvas></div>
+    <div class="phase" id="ph0" style="left:10px;top:120px;width:72px">Atrial<br>activation</div>
+    <div class="phase" id="ph1" style="left:10px;top:156px;width:72px">Ventricular<br>systole</div>
+    <div class="phase" id="ph2" style="left:10px;top:192px;width:72px">Diastole<br>filling</div>
+    <div class="kv" id="zoneKv" style="left:266px;top:128px;color:#a8707c">HR zone</div>
+    <div class="abs" id="zoneBig" style="left:266px;top:140px;font-size:22px;color:#ffe4e9">Z-</div>
+    <div class="abs lbl" id="zonePct" style="left:266px;top:166px;color:#a8707c;font-size:8.5px"></div>
+
+    <div class="abs" style="left:333px;top:36px;width:109px;height:1px;background:rgba(255,80,100,.3)"></div>
+    <div class="kv" style="left:336px;top:40px">&#9829; Heart rate</div>
+    <div class="abs" style="left:334px;top:54px"><span class="hrbig" id="hrBig">--</span><span class="hrunit">BPM</span></div>
+    <div class="abs lbl" id="hrState" style="left:336px;top:104px;color:#ff9aae"></div>
+    <div class="kv" style="left:336px;top:132px">R-R interval</div>
+    <div class="kvv" id="rrInt" style="left:336px;top:144px">-- <span class="unit">ms</span></div>
+    <div class="kv" style="left:336px;top:178px">HRV (RMSSD)</div>
+    <div class="kvv" id="hrvO" style="left:336px;top:190px">-- <span class="unit">ms</span></div>
+    <div class="abs lbl" id="hrvSrc" style="left:336px;top:216px;font-size:8px;color:#a8707c"></div>
+    <div class="kv" style="left:336px;top:246px">Cycle phase</div>
+    <div class="abs" id="phaseNm" style="left:336px;top:258px;font-size:13px;color:#ffe4e9;letter-spacing:1px">--</div>
+    <div class="abs" style="left:336px;top:284px;width:100px;height:4px;background:rgba(255,80,100,.2)"><i id="phaseBar" style="display:block;height:4px;width:0;background:#ff4e6a"></i></div>
+    <div class="abs lbl" style="left:336px;top:298px;font-size:8px;color:#a8707c;white-space:normal;width:104px;line-height:10px">BPM-synced illustration, not a scan.</div>
+
+    <div class="abs" style="left:8px;top:337px;width:434px;height:78px;border:1px solid rgba(255,80,100,.45);background:rgba(30,2,8,.8)">
+      <div class="abs lbl" style="left:6px;top:2px;color:#ff8ea1">ECG &middot; lead II &middot; simulated rhythm</div>
+      <div class="abs lbl" id="ecgHr" style="right:6px;top:2px;color:#ff8ea1">--</div>
+      <canvas class="ecg" id="cvEcgO" width="432" height="60" style="left:0;top:16px;width:432px;height:60px"></canvas>
+    </div>
+  </div>
+
+  <!-- widgets -->
+  <div class="pn" id="wResp" style="left:563px;top:477px;width:137px;height:79px">
+    <div class="ttl">Respiration</div>
+    <svg class="abs" style="left:9px;top:24px" width="26" height="26" viewBox="0 0 26 26"><g fill="none" stroke="#5fd8ff" stroke-width="1.4"><path d="M12 3v9M12 9c-3 0-7 4-7 10 0 2 2 2 4 1 2-1 3-4 3-8M14 9c3 0 7 4 7 10 0 2-2 2-4 1-2-1-3-4-3-8"/></g></svg>
+    <div class="abs val" id="rrV" style="left:40px;top:22px;font-size:24px">--<span class="unit">BRPM</span></div>
+    <canvas class="mini" id="cvResp" width="119" height="12" style="left:9px;top:50px;width:119px;height:12px"></canvas>
+    <div class="src" id="rrS"></div>
+  </div>
+  <div class="pn" id="wO2" style="left:709px;top:477px;width:150px;height:79px">
+    <div class="ttl" style="font-size:10px;letter-spacing:.8px">Oxygen saturation</div>
+    <svg class="abs" style="left:9px;top:24px" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="none" stroke="#5fd8ff" stroke-width="1.6"/><text x="14" y="18" text-anchor="middle" font-size="10" fill="#9be8ff" font-family="Arial">O2</text></svg>
+    <div class="abs val" id="o2V" style="left:44px;top:22px;font-size:24px">--<span class="unit">%</span></div>
+    <canvas class="mini" id="cvO2" width="132" height="12" style="left:9px;top:50px;width:132px;height:12px"></canvas>
+    <div class="src" id="o2S"></div>
+  </div>
+  <div class="pn" id="wTemp" style="left:868px;top:477px;width:145px;height:79px">
+    <div class="ttl" style="font-size:10px;letter-spacing:.8px">Body temperature</div>
+    <svg class="abs" style="left:9px;top:22px" width="22" height="34" viewBox="0 0 22 34"><g fill="none" stroke="#5fd8ff" stroke-width="1.5"><rect x="7" y="2" width="8" height="21" rx="4"/><circle cx="11" cy="27" r="5"/></g></svg>
+    <div class="abs val" id="tmV" style="left:38px;top:22px;font-size:24px">--<span class="unit">&deg;C</span></div>
+    <canvas class="mini" id="cvTemp" width="127" height="12" style="left:9px;top:50px;width:127px;height:12px"></canvas>
+    <div class="src" id="tmS"></div>
+  </div>
+  <div class="pn" id="wRec" style="left:563px;top:565px;width:163px;height:69px">
+    <div class="ttl">Stress / recovery</div>
+    <div class="abs val" id="recV" style="left:10px;top:20px;font-size:26px">--</div>
+    <div class="abs lbl" id="recL" style="left:58px;top:24px;color:#9be8ff;font-size:9.5px">Estimated index</div>
+    <div class="abs lbl" style="left:58px;top:36px;font-size:8px">Non-clinical</div>
+    <div class="abs" style="left:10px;top:50px;width:143px;height:5px;background:linear-gradient(90deg,#ff4e4e,#ffb02e,#35e08a)"><i id="recM" style="position:absolute;top:-3px;width:3px;height:11px;background:#fff;left:0"></i></div>
+    <div class="src" id="recS" style="bottom:1px"></div>
+  </div>
+  <div class="pn" id="wSleep" style="left:735px;top:565px;width:278px;height:69px">
+    <div class="ttl">Sleep (last night)</div>
+    <div class="src" id="slS" style="top:6px;bottom:auto;right:8px"></div>
+    <svg class="abs" style="left:9px;top:21px" width="24" height="24" viewBox="0 0 26 26"><path d="M18 3a10 10 0 1 0 6 16 8 8 0 0 1-6-16z" fill="none" stroke="#5fd8ff" stroke-width="1.6"/></svg>
+    <div class="abs val" id="slV" style="left:40px;top:20px;font-size:22px;white-space:nowrap">--</div>
+    <div class="abs" id="slSt" style="left:140px;top:22px;width:132px;height:24px"></div>
+    <div class="abs" id="slBar" style="left:10px;top:54px;width:258px;height:6px;background:rgba(60,150,220,.2)"></div>
+  </div>
+  <div class="pn" id="wAct" style="left:563px;top:642px;width:450px;height:110px">
+    <div class="ttl">Activity (today)</div>
+    <svg class="abs" style="left:10px;top:30px" width="30" height="40" viewBox="0 0 30 40"><g fill="none" stroke="#5fd8ff" stroke-width="1.6" stroke-linecap="round"><circle cx="18" cy="6" r="3.5"/><path d="M14 14l-4 9 6 5-2 9M14 14l8 3 4 6M10 23l-6-1"/></g></svg>
+    <div class="abs val" id="stepV" style="left:50px;top:24px;font-size:32px">--</div>
+    <div class="abs lbl" style="left:52px;top:62px">Steps</div>
+    <canvas class="mini" id="cvAct" width="196" height="64" style="left:150px;top:28px;width:196px;height:64px"></canvas>
+    <div class="abs lbl" style="left:150px;top:93px;font-size:8px">00</div><div class="abs lbl" style="left:218px;top:93px;font-size:8px">06</div><div class="abs lbl" style="left:283px;top:93px;font-size:8px">12</div><div class="abs lbl" style="left:344px;top:93px;font-size:8px">18</div>
+    <div class="abs lbl" style="left:366px;top:30px">Distance</div>
+    <div class="abs val" id="distV" style="left:366px;top:42px;font-size:16px">--</div>
+    <div class="abs lbl" style="left:366px;top:66px">Energy</div>
+    <div class="abs val" id="kcalV" style="left:366px;top:78px;font-size:16px">--</div>
+    <div class="src" id="actS" style="left:9px;right:auto;bottom:-1px"></div>
+  </div>
+</div>
+
+<!-- other pages are built by hud.js -->
+<div class="page" id="p-vitals"></div>
+<div class="page" id="p-cardio"></div>
+<div class="page" id="p-spine"></div>
+<div class="page" id="p-systems"></div>
+<div class="page" id="p-trends"></div>
+<div class="page" id="p-analysis"></div>
+<div class="page" id="p-injuries"></div>
+<div id="toast"></div>
+</div>
+<script src="assets/cond.js"></script>
+<script src="config.js"></script>
+<script src="hud.js?x=1"></script>
+<script src="pages.js"></script>
+<script src="injuries.js"></script>
+<script src="overview_ext.js"></script>
+<script src="/hud_idle.js"></script></body>
+</html>

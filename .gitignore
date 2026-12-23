@@ -1,0 +1,7 @@
+.DS_Store
+__MACOSX/
+.pio/
+DerivedData/
+xcuserdata/
+__pycache__/
+*.xcuserstate

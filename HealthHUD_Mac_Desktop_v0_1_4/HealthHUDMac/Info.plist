@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+ <key>CFBundleDevelopmentRegion</key><string>en</string>
+ <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+ <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+ <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+ <key>CFBundleName</key><string>Health HUD Desktop</string>
+ <key>CFBundleDisplayName</key><string>Health HUD Desktop</string>
+ <key>CFBundlePackageType</key><string>APPL</string>
+ <key>CFBundleShortVersionString</key><string>0.1.3</string>
+ <key>CFBundleVersion</key><string>4</string>
+ <key>LSMinimumSystemVersion</key><string>13.0</string>
+ <key>NSHighResolutionCapable</key><true/>
+ <key>NSBluetoothAlwaysUsageDescription</key><string>Health HUD reads live heart-rate measurements from your Amazfit Helio Strap over Bluetooth.</string>
+ <key>NSBluetoothPeripheralUsageDescription</key><string>Health HUD reads live heart-rate measurements from your Amazfit Helio Strap.</string>
+ <key>NSLocalNetworkUsageDescription</key><string>Optionally connects to your private home ESP32 Health HUD to access live heart-rate data.</string>
+ <key>NSAppTransportSecurity</key>
+ <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+</dict>
+</plist>
