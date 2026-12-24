@@ -1,6 +1,6 @@
 # Health HUD
 
-Health HUD is a local wellness dashboard for an ESP32-S3 and a browser, with a macOS wallpaper companion and a local desktop plugin. The browser dashboard shows heart rate, synced wellness metrics, trends, and an interactive anatomy and injury log.
+Health HUD is a local wellness dashboard for an ESP32-S3 and a browser, with a macOS wallpaper companion and a local desktop plugin. The browser dashboard shows heart rate, synced wellness metrics, trends, and an interactive anatomy and injury log. Future release is hoped to include a force sensor using the wearable for punches during boxing.
 
 | Component | Version | Open or install |
 |---|---|---|
